@@ -14,12 +14,19 @@ jobs:
 
       - name: Download toolchain
         run: |
-          set -euo pipefail
           curl -fsSL -o p29.zip https://dl.google.com/android/repository/platform-29_r05.zip
           unzip -q p29.zip -d p29
           find p29 -name android.jar -exec cp {} android.jar \;
           curl -fsSL -o android-all.jar https://repo1.maven.org/maven2/org/robolectric/android-all/10-robolectric-5803371/android-all-10-robolectric-5803371.jar
-          curl -fsSL -o r8.jar https://repo1.maven.org/maven2/com/android/tools/r8/8.3.37/r8-8.3.37.jar
+          r8ok=0
+          for u in \
+            "https://storage.googleapis.com/r8-releases/raw/8.3.37/r8.jar" \
+            "https://dl.google.com/dl/android/maven2/com/android/tools/r8/8.3.37/r8-8.3.37.jar" \
+            "https://repo1.maven.org/maven2/com/android/tools/r8/8.3.37/r8-8.3.37.jar"; do
+            echo "trying $u"
+            if curl -fsSL -o r8.jar "$u"; then r8ok=1; echo "OK from $u"; break; else echo "failed: $u"; fi
+          done
+          [ "$r8ok" = 1 ] || { echo "r8.jar: all sources failed"; exit 1; }
           curl -fsSL -o d2j.zip https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip
           unzip -q d2j.zip -d d2j
           mv d2j/dex-tools-* d2j/d2j
