@@ -10,7 +10,7 @@ public class QcRilAmLegacy {
             final String slot = "slot" + n;
             try {
                 vendor.qti.qcril.am.V1_0.IQcRilAudio s =
-                    vendor.qti.qcril.am.V1_0.IQcRilAudio.getService(true);
+                    vendor.qti.qcril.am.V1_0.IQcRilAudio.getService(slot);
                 vendor.qti.qcril.am.V1_0.IQcRilAudioCallback cb =
                     new vendor.qti.qcril.am.V1_0.IQcRilAudioCallback.Stub() {
                         @Override
@@ -27,8 +27,8 @@ public class QcRilAmLegacy {
                     };
                 s.setCallback(cb);
                 Log.i(TAG, "Callback registered on " + slot + " (legacy)");
-            } catch (Exception e) {
-                Log.e(TAG, slot + " (legacy): " + e);
+            } catch (Throwable t) {
+                Log.e(TAG, slot + " (legacy): " + t);
             }
         }
     }
