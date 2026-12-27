@@ -43,13 +43,14 @@ jobs:
 
       - name: Build
         run: |
-          mkdir classes
+          mkdir classes merged
           CP="android.jar:android-all.jar"
           for f in conv-*.jar; do CP="$CP:$f"; done
           javac -source 8 -target 8 -encoding UTF-8 -classpath "$CP" -d classes src/me/phh/qcrilam/*.java
-          INPUTS="classes/me/phh/qcrilam/*.class"
-          for f in conv-*.jar; do INPUTS="$INPUTS $f"; done
-          java -cp r8.jar com.android.tools.r8.D8 --release --min-api 26 --output . $INPUTS
+          # слить оба стаба в одну папку: дубликаты HIDL-классов берём из первого, второй не перезаписываем
+          unzip -qo conv-vendor.qti.hardware.radio.am-V1.0-java.jar -d merged
+          unzip -qn conv-vendor.qti.qcril.am-V1.0-java.jar -d merged || true
+          java -cp r8.jar com.android.tools.r8.D8 --release --min-api 26 --output . classes/me/phh/qcrilam merged
           jar cf QcRilAm.jar classes.dex
           ls -l QcRilAm.jar
 
