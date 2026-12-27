@@ -10,7 +10,7 @@ public class QtiAudio {
             final String slot = "slot" + n;
             try {
                 vendor.qti.hardware.radio.am.V1_0.IQcRilAudio s =
-                    vendor.qti.hardware.radio.am.V1_0.IQcRilAudio.getService(true);
+                    vendor.qti.hardware.radio.am.V1_0.IQcRilAudio.getService(slot);
                 vendor.qti.hardware.radio.am.V1_0.IQcRilAudioCallback cb =
                     new vendor.qti.hardware.radio.am.V1_0.IQcRilAudioCallback.Stub() {
                         @Override
@@ -27,8 +27,8 @@ public class QtiAudio {
                     };
                 s.setCallback(cb);
                 Log.i(TAG, "Callback registered on " + slot);
-            } catch (Exception e) {
-                Log.e(TAG, slot + ": " + e);
+            } catch (Throwable t) {
+                Log.e(TAG, slot + ": " + t);
             }
         }
     }
