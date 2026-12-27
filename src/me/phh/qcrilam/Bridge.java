@@ -1,17 +1,26 @@
 package me.phh.qcrilam;
 
+import android.media.AudioSystem;
 import android.util.Log;
 
 public class Bridge {
-    private static final String TAG = "QcRilAm";
+    private static String last = "";
 
     public static void setParams(String p) {
         try {
-            Class<?> as = Class.forName("android.media.AudioSystem");
-            as.getMethod("setParameters", String.class).invoke(null, p);
-            Log.d(TAG, "forwarded: " + p);
-        } catch (Exception e) {
-            Log.e(TAG, "setParameters failed", e);
+            last = p;
+            AudioSystem.setParameters(p);
+        } catch (Throwable t) {
+            Log.e("QcRilAm", "setParameters failed", t);
+        }
+    }
+
+    public static String getParams(String keys) {
+        try {
+            return AudioSystem.getParameters(keys);
+        } catch (Throwable t) {
+            Log.e("QcRilAm", "getParameters failed", t);
+            return "";
         }
     }
 }
