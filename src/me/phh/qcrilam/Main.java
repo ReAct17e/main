@@ -1,28 +1,37 @@
 package me.phh.qcrilam;
 
-import android.os.Looper;
+import android.os.SystemClock;
 import android.util.Log;
 
 public class Main {
     private static final String TAG = "QcRilAm";
 
     public static void main(String[] args) {
-        Log.i(TAG, "QcRilAm bridge starting (app_process)");
-        try { Looper.prepare(); } catch (Exception e) { }
-
+        Log.i(TAG, "bridge starting");
         new Thread(new Runnable() {
+            @Override
             public void run() {
-                try { Looper.prepare(); } catch (Exception e) { }
+                int attempt = 0;
                 while (true) {
-                    QtiAudio.registerAll();
-                    QcRilAmLegacy.registerAll();
-                    try { Thread.sleep(60000); } catch (InterruptedException e) { }
+                    attempt++;
+                    try {
+                        QtiAudio.setup();
+                        try {
+                            QcRilAmLegacy.setup();
+                        } catch (Throwable t) {
+                            Log.i(TAG, "legacy branch skipped: " + t);
+                        }
+                    } catch (Throwable t) {
+                        Log.e(TAG, "setup attempt " + attempt + ": " + t);
+                    }
+                    // ждём: rild может подняться позже нас
+                    SystemClock.sleep(10000);
                 }
             }
         }).start();
-
+        // не даём процессу умереть
         while (true) {
-            try { Thread.sleep(60000); } catch (InterruptedException e) { }
+            try { Thread.sleep(3600000); } catch (InterruptedException e) { }
         }
     }
 }
