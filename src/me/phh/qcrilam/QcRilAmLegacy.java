@@ -17,10 +17,12 @@ public class QcRilAmLegacy {
                 vendor.qti.qcril.am.V1_0.IQcRilAudioCallback cb =
                     new vendor.qti.qcril.am.V1_0.IQcRilAudioCallback.Stub() {
                         @Override
-                        public void setParameters(String p) {
-                            Log.d(TAG, slot + " params (qcril.am): " + p);
-                            Bridge.setParams(p);
-                        }
+public int setParameters(String p) {
+    Log.d(TAG, slot + " params: " + p);
+    setParams(p);
+    return 0;
+}
+
                     };
                 s.setCallback(cb);
                 Log.i(TAG, "Callback registered on " + slot + " (qcril.am)");
