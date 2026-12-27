@@ -1,0 +1,62 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '11'
+          distribution: 'temurin'
+
+      - name: Download toolchain
+        run: |
+          curl -sL -o bt.zip https://dl.google.com/android/repository/build-tools_r30-linux.zip
+          unzip -q bt.zip -d bt && mv bt/android-* bt/bt
+          curl -sL -o p29.zip https://dl.google.com/android/repository/platform-29_r06.zip
+          unzip -q p29.zip -d p29 && cp p29/*/android.jar android.jar
+          curl -sL -o android-all.jar https://repo1.maven.org/maven2/org/robolectric/android-all/10-robolectric-5803371/android-all-10-robolectric-5803371.jar
+          curl -sL -o d2j.zip https://github.com/pxb1988/dex2jar/releases/download/v2.4/dex-tools-v2.4.zip
+          unzip -q d2j.zip -d d2j && mv d2j/dex-tools-* d2j/d2j
+
+      - name: Convert stubs to jars
+        run: |
+          chmod +x d2j/d2j/d2j-dex2jar.sh
+          for f in stubs/*.jar; do
+            d2j/d2j/d2j-dex2jar.sh -f -o "conv-$(basename "$f")" "$f"
+          done
+
+      - name: Build
+        run: |
+          mkdir classes
+          CP="android.jar:android-all.jar"
+          for f in conv-*.jar; do CP="$CP:$f"; done
+          javac -source 8 -target 8 -encoding UTF-8 -classpath "$CP" -d classes src/me/phh/qcrilam/*.java
+          LIBS="--lib android.jar --lib android-all.jar"
+          INPUTS="classes/me/phh/qcrilam/*.class"
+          for f in conv-*.jar; do INPUTS="$INPUTS $f"; done
+          bt/bt/d8 --release --min-api 26 $LIBS --output . $INPUTS
+          bt/bt/aapt package -M AndroidManifest.xml -I android.jar -F qcrilam-unsigned.apk
+          bt/bt/aapt add qcrilam-unsigned.apk classes.dex
+          bt/bt/zipalign -f 4 qcrilam-unsigned.apk qcrilam-aligned.apk
+          openssl pkcs8 -inform DER -nocrypt -in keys/platform.pk8 -out platform.pem
+          openssl pkcs12 -export -in keys/platform.x509.pem -inkey platform.pem -out platform.p12 -name platform -passout pass:android
+          keytool -importkeystore -srckeystore platform.p12 -srcstoretype PKCS12 -srcstorepass android -destkeystore platform.jks -deststorepass android -destkeypass android -noprompt
+          bt/bt/apksigner sign --ks platform.jks --ks-pass pass:android --key-pass pass:android --out QcRilAm.apk qcrilam-aligned.apk
+
+      - name: Pack module
+        run: |
+          jar cf QcRilAm.jar classes.dex
+          cp -r magisk module && cp QcRilAm.jar module/
+          cd module && zip -r ../QcRilAm-magisk.zip .
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: qcrilam-build
+          path: |
+            QcRilAm.jar
+            QcRilAm-magisk.zip
+            QcRilAm.apk
