@@ -5,32 +5,31 @@ import android.util.Log;
 public class QtiAudio {
     private static final String TAG = "QcRilAm";
 
-    // Возвращает true, если на обоих слотах колбэк успешно зарегистрирован
-    public static boolean registerAll() {
-        boolean all = true;
+    public static void setup() {
         for (int n = 1; n <= 2; n++) {
             final String slot = "slot" + n;
             try {
                 vendor.qti.hardware.radio.am.V1_0.IQcRilAudio s =
-                    vendor.qti.hardware.radio.am.V1_0.IQcRilAudio.getService(slot);
-                if (s == null) { all = false; continue; }
+                    vendor.qti.hardware.radio.am.V1_0.IQcRilAudio.getService(true);
                 vendor.qti.hardware.radio.am.V1_0.IQcRilAudioCallback cb =
                     new vendor.qti.hardware.radio.am.V1_0.IQcRilAudioCallback.Stub() {
                         @Override
-public int setParameters(String p) {
-    Log.d(TAG, slot + " params: " + p);
-    setParams(p);
-    return 0;
-}
-
+                        public int setParameters(String p) {
+                            Log.d(TAG, slot + " params: " + p);
+                            Bridge.setParams(p);
+                            return 0;
+                        }
+                        @Override
+                        public String getParameters(String keys) {
+                            Log.d(TAG, slot + " getParams: " + keys);
+                            return Bridge.getParams(keys);
+                        }
                     };
                 s.setCallback(cb);
-                Log.i(TAG, "Callback registered on " + slot + " (radio.am)");
+                Log.i(TAG, "Callback registered on " + slot);
             } catch (Exception e) {
-                Log.e(TAG, slot + " (radio.am): " + e);
-                all = false;
+                Log.e(TAG, slot + ": " + e);
             }
         }
-        return all;
     }
 }
