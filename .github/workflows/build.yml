@@ -41,7 +41,7 @@ jobs:
           done
           ls -l conv-*.jar
 
-            - name: Build
+      - name: Build
         run: |
           mkdir classes merged
           CP="android.jar:android-all.jar"
