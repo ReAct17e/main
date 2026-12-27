@@ -1,0 +1,6 @@
+id=qcrilam
+name=QcRilAm bridge (app_process)
+version=1.0
+versionCode=1
+author=ReAct17e
+description=Registers IQcRilAudioCallback for voice call routing. No APK, no PackageManager, no signature checks.
